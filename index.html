@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="htmlRoot">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title id="pageTitle">تسليم واستلام الشفت — المختبر</title>
+
+<!-- PWA / Add to Home Screen -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0e5a52">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="تسليم الشفت">
+
+<!-- Firebase (Firestore) for cross-device sync + confirmations -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<style>
+  :root{
+    --ink:#1c2b2a;
+    --paper:#f6f4ee;
+    --card:#ffffff;
+    --line:#dcd6c7;
+    --teal:#0e5a52;
+    --teal-dark:#0a3f39;
+    --amber:#b8722a;
+    --muted:#7c8783;
+    --ok:#2f7a4f;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Segoe UI', Tahoma, 'Geeza Pro', Arial, sans-serif;
+    min-height:100vh;
+    padding:18px 14px 60px;
+  }
+  .wrap{max-width:520px;margin:0 auto;}
+
+  .head{
+    display:flex;align-items:center;gap:12px;
+    margin-bottom:10px;
+    padding-bottom:14px;
+    border-bottom:2px solid var(--teal);
+  }
+  .head .mark{
+    width:44px;height:44px;border-radius:10px;
+    background:var(--teal);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;flex-shrink:0;
+  }
+  .head .htext{flex:1;min-width:0;}
+  .head h1{font-size:16px;margin:0;color:var(--teal-dark);}
+  .head p{font-size:11px;margin:2px 0 0;color:var(--muted);}
+  .lang-btn{
+    flex-shrink:0;
+    border:1.4px solid var(--teal);
+    background:#fff;color:var(--teal-dark);
+    font-weight:700;font-size:12px;
+    padding:8px 12px;border-radius:20px;cursor:pointer;
+  }
+
+  .facility-row{margin-bottom:12px;}
+  .facility-row input{
+    font-size:12.5px;font-weight:600;color:var(--teal-dark);
+    background:transparent;border:none;border-bottom:1.4px dashed var(--line);
+    padding:6px 2px;border-radius:0;
+  }
+  .facility-row input:focus{border-bottom-color:var(--teal);background:transparent;}
+  .facility-hint{font-size:10px;color:var(--muted);margin-top:3px;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .card.pending{border-color:var(--amber);background:#fdf6ee;}
+  .card-title{
+    font-size:12.5px;font-weight:700;color:var(--teal-dark);
+    display:flex;align-items:center;gap:6px;
+    margin-bottom:12px;
+    text-transform:uppercase;letter-spacing:.3px;
+  }
+  .card-title.amber{color:var(--amber);}
+  .card-title .n{
+    background:var(--teal);color:#fff;
+    width:20px;height:20px;border-radius:50%;
+    font-size:11px;display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+  .card-title.amber .n{background:var(--amber);}
+
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600;}
+  input,textarea,select{
+    width:100%;
+    font-family:inherit;
+    font-size:14.5px;
+    padding:11px 12px;
+    border:1.4px solid var(--line);
+    border-radius:9px;
+    background:#fcfbf8;
+    color:var(--ink);
+    outline:none;
+    transition:border-color .15s;
+  }
+  input:focus,textarea:focus,select:focus{border-color:var(--teal);background:#fff;}
+  textarea{resize:vertical;min-height:90px;line-height:1.5;}
+
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .field{margin-bottom:12px;}
+  .field:last-child{margin-bottom:0;}
+
+  .shift-pick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  .shift-opt{
+    border:1.4px solid var(--line);border-radius:9px;
+    padding:9px 4px;text-align:center;cursor:pointer;
+    font-size:12px;font-weight:600;color:var(--muted);
+    background:#fcfbf8;user-select:none;
+  }
+  .shift-opt.on{border-color:var(--teal);background:var(--teal);color:#fff;}
+
+  .status-quick{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;}
+  .qbtn{
+    font-size:11px;padding:6px 10px;border-radius:20px;
+    border:1.4px solid var(--line);background:#fcfbf8;color:var(--muted);
+    cursor:pointer;font-weight:600;
+  }
+  .qbtn.ok{border-color:var(--ok);}
+  .qbtn.warn{border-color:var(--amber);}
+
+  .sign-box{
+    border:1.4px dashed var(--line);
+    border-radius:9px;
+    padding:12px;
+    background:#fcfbf8;
+  }
+  .sign-box.filled{border-style:solid;border-color:var(--ok);background:#f2f8f4;}
+  .sign-hint{font-size:10.5px;color:var(--muted);margin-top:5px;}
+  .sign-preview{
+    font-family:'Brush Script MT', cursive;
+    font-size:22px;color:var(--teal-dark);
+    border-bottom:1.5px solid var(--teal);
+    padding:4px 2px 6px;margin-top:2px;
+    min-height:30px;
+  }
+  .optional-tag{font-size:10px;color:var(--amber);font-weight:700;margin-inline-start:4px;}
+
+  .actions{display:flex;gap:10px;margin-top:6px;}
+  button{
+    font-family:inherit;font-weight:700;font-size:14px;
+    border:none;border-radius:10px;padding:14px;
+    cursor:pointer;flex:1;
+  }
+  .btn-save{background:var(--teal);color:#fff;}
+  .btn-save:active{background:var(--teal-dark);}
+  .btn-ghost{background:#fff;color:var(--teal-dark);border:1.4px solid var(--teal);}
+  .btn-amber{background:var(--amber);color:#fff;}
+
+  .toast{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+    background:var(--teal-dark);color:#fff;
+    padding:11px 18px;border-radius:30px;font-size:13px;
+    opacity:0;pointer-events:none;transition:opacity .25s, bottom .25s;
+    box-shadow:0 6px 18px rgba(0,0,0,.2);
+    z-index:50;white-space:nowrap;
+  }
+  .toast.show{opacity:1;bottom:32px;}
+
+  .retention-note{font-size:10.5px;color:var(--muted);margin-bottom:10px;}
+
+  .pending-item{
+    border:1.4px solid var(--amber);border-radius:10px;
+    padding:11px 12px;margin-bottom:8px;background:#fff;
+    font-size:12.5px;cursor:pointer;
+  }
+  .pending-item .top{display:flex;justify-content:space-between;font-weight:700;color:var(--amber);margin-bottom:3px;}
+  .pending-item .mid{color:var(--ink);margin-bottom:2px;}
+  .pending-item .bottom{color:var(--muted);font-size:11px;}
+
+  .confirm-panel{
+    border:1.4px solid var(--teal);border-radius:10px;
+    padding:14px;margin-top:10px;background:#f2f8f4;
+  }
+  .confirm-panel .row{font-size:12.5px;margin-bottom:6px;}
+  .confirm-panel .row b{color:var(--teal-dark);}
+  .confirm-panel .statusbox{
+    background:#fff;border:1px solid var(--line);border-radius:8px;
+    padding:10px;font-size:12.5px;white-space:pre-wrap;margin:8px 0 12px;
+  }
+
+  .badge{
+    display:inline-block;font-size:9.5px;font-weight:700;
+    padding:2px 8px;border-radius:20px;margin-inline-start:6px;
+  }
+  .badge.confirmed{background:#e2f3e8;color:var(--ok);}
+  .badge.pending{background:#fbe9d7;color:var(--amber);}
+
+  .hist-item{
+    border:1px solid var(--line);border-radius:10px;
+    padding:11px 12px;margin-bottom:8px;background:#fcfbf8;
+    font-size:12.5px;cursor:pointer;
+  }
+  .hist-item .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--teal-dark);margin-bottom:3px;}
+  .hist-item .mid{color:var(--ink);opacity:.85;margin-bottom:2px;}
+  .hist-item .bottom{color:var(--muted);font-size:11px;}
+  .empty{color:var(--muted);font-size:12.5px;text-align:center;padding:14px 0;}
+
+  #printArea{display:none;}
+  @media print{
+    @page{ margin:14mm 12mm; }
+    body *{visibility:hidden;}
+    #printArea, #printArea *{visibility:visible;}
+    #printArea{display:block;position:absolute;top:0;right:0;left:0;font-family:Georgia,'Times New Roman',serif;color:#111;}
+    .pr-letterhead{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:4px;}
+    .pr-facility{font-size:15px;font-weight:700;letter-spacing:.2px;}
+    .pr-facility-sub{font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:10.5px;color:#444;margin-top:2px;}
+    .pr-doc-meta{text-align:left;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:9.5px;color:#444;line-height:1.6;}
+    .pr-title-band{text-align:center;margin:10px 0 14px;}
+    .pr-title-band h2{margin:0;font-size:16.5px;letter-spacing:.4px;font-weight:700;}
+    .pr-title-band .pr-sub{font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:10.5px;color:#555;margin-top:3px;letter-spacing:1px;text-transform:uppercase;}
+    .pr-info-grid{display:grid;grid-template-columns:1fr 1fr;border:1px solid #111;border-radius:2px;margin-bottom:14px;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:11.5px;}
+    .pr-info-cell{padding:8px 12px;border-bottom:1px solid #ccc;}
+    .pr-info-cell:nth-child(odd){border-inline-end:1px solid #ccc;}
+    .pr-info-cell .k{color:#666;font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:2px;}
+    .pr-info-cell .v{font-weight:700;font-size:12.5px;}
+    .pr-section-label{font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#0e5a52;border-bottom:1.5px solid #0e5a52;padding-bottom:4px;margin:16px 0 8px;}
+    .pr-status-box{border:1px solid #111;border-radius:2px;padding:12px 14px;font-size:12.5px;line-height:1.8;white-space:pre-wrap;min-height:60px;font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#fcfcfa;}
+    .pr-sign-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:10px;}
+    .pr-sign-cell{text-align:center;font-family:'Segoe UI',Tahoma,Arial,sans-serif;}
+    .pr-sign-line{border-bottom:1.3px solid #111;height:34px;display:flex;align-items:flex-end;justify-content:center;font-family:'Brush Script MT',cursive;font-size:17px;color:#0a3f39;padding-bottom:4px;}
+    .pr-sign-cell .role{font-size:9.5px;color:#666;text-transform:uppercase;letter-spacing:.4px;margin-top:6px;}
+    .pr-sign-cell .name{font-size:11px;font-weight:700;margin-top:1px;}
+    .pr-footer{margin-top:22px;padding-top:8px;border-top:1px solid #999;display:flex;justify-content:space-between;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:8.5px;color:#777;}
+    .pr-footer .confidential{font-weight:700;letter-spacing:.5px;}
+    .pr-confirm-note{margin-top:6px;font-size:9.5px;color:#2f7a4f;font-family:'Segoe UI',Tahoma,Arial,sans-serif;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <div class="mark">🧪</div>
+    <div class="htext">
+      <h1 data-i18n="app_title">تسليم واستلام الشفت</h1>
+      <p data-i18n="app_subtitle">تقرير تسليم واستلام مناوبة المختبر</p>
+    </div>
+    <button class="lang-btn" id="langBtn" onclick="toggleLang()">EN</button>
+  </div>
+
+  <div class="facility-row">
+    <input id="facilityName" data-i18n-ph="facility_ph" placeholder="اسم المختبر / المنشأة (يظهر في رأس التقرير المطبوع)" oninput="saveFacility()">
+    <div class="facility-hint" data-i18n="facility_hint">يُكتب مرة واحدة ويظهر تلقائياً كترويسة في كل تقرير مطبوع</div>
+  </div>
+
+  <!-- My identity + notifications -->
+  <div class="card">
+    <div class="card-title"><span class="n">👤</span><span data-i18n="myname_title">اسمك في هذا الجهاز</span></div>
+    <input id="myName" data-i18n-ph="myname_ph" placeholder="اكتب اسمك" oninput="saveMyName()">
+    <div class="facility-hint" data-i18n="myname_hint">يُستخدم لإشعارك عند وصول تقرير موجّه لك وتأكيد الاستلام</div>
+    <div class="actions" style="margin-top:10px;">
+      <button class="btn-ghost" onclick="enableNotifications()" id="notifBtn" data-i18n="btn_enable_notif">🔔 تفعيل إشعارات المتصفح</button>
+    </div>
+  </div>
+
+  <!-- Pending confirmations for me -->
+  <div class="card pending" id="pendingCard" style="display:none;">
+    <div class="card-title amber"><span class="n">📥</span><span data-i18n="pending_title">بانتظار تأكيدك</span></div>
+    <div id="pendingList"></div>
+    <div id="confirmPanel"></div>
+  </div>
+
+  <!-- Shift + names -->
+  <div class="card">
+    <div class="card-title"><span class="n">1</span><span data-i18n="sec1_title">بيانات الشفت</span></div>
+
+    <div class="row2">
+      <div class="field">
+        <label data-i18n="section_label">🧬 قسم المختبر</label>
+        <select id="sectionSelect" onchange="onSectionChange()"></select>
+      </div>
+      <div class="field">
+        <label data-i18n="shift_label">نوع الشفت</label>
+        <div class="shift-pick">
+          <div class="shift-opt on" data-shift="A" onclick="pickShift(this)"><span data-i18n="shift_a">☀️</span></div>
+          <div class="shift-opt" data-shift="B" onclick="pickShift(this)"><span data-i18n="shift_b">🌇</span></div>
+          <div class="shift-opt" data-shift="C" onclick="pickShift(this)"><span data-i18n="shift_c">🌙</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field" id="sectionOtherWrap" style="display:none;">
+      <label data-i18n="section_other_label">اسم القسم</label>
+      <input id="sectionOther" data-i18n-ph="section_other_ph" placeholder="اكتب اسم القسم">
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label data-i18n="from_label">👤 المُسلِّم (Handing over)</label>
+        <input id="fromName" data-i18n-ph="name_ph" placeholder="اكتب الاسم" oninput="refreshSigns()">
+      </div>
+      <div class="field">
+        <label data-i18n="to_label">👤 المُستلِم (Receiving)</label>
+        <input id="toName" data-i18n-ph="name_ph" placeholder="اكتب الاسم" oninput="refreshSigns()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Shift status -->
+  <div class="card">
+    <div class="card-title"><span class="n">2</span><span data-i18n="sec2_title">حالة الشفت (يكتبها المُسلِّم)</span></div>
+    <div class="status-quick">
+      <div class="qbtn ok" onclick="quickStatus('ok')" data-i18n="quick_ok">✅ الوضع طبيعي</div>
+      <div class="qbtn warn" onclick="quickStatus('warn')" data-i18n="quick_warn">⚠️ يوجد ملاحظة</div>
+    </div>
+    <textarea id="statusText" data-i18n-ph="status_ph" placeholder="اكتب هنا حالة الشفت..."></textarea>
+    <div class="facility-hint" data-i18n="privacy_note">⚠️ لا تكتب اسم مريض أو رقم ملف — معلومات تشغيلية فقط</div>
+  </div>
+
+  <!-- Signatures -->
+  <div class="card">
+    <div class="card-title"><span class="n">3</span><span data-i18n="sec3_title">التوقيع الإلكتروني</span></div>
+    <div class="row2">
+      <div class="field">
+        <label data-i18n="sign_from_label">توقيع المُسلِّم</label>
+        <div class="sign-box" id="fromSignBox">
+          <div class="sign-preview" id="fromSignPreview">—</div>
+          <div class="sign-hint" data-i18n="sign_hint">كتابة الاسم أعلاه تُعتبر توقيعاً إلكترونياً</div>
+        </div>
+      </div>
+      <div class="field">
+        <label data-i18n="sign_to_label">توقيع المُستلِم</label>
+        <div class="sign-box" id="toSignBox">
+          <div class="sign-preview" id="toSignPreview">—</div>
+          <div class="sign-hint" data-i18n="sign_hint_to">يؤكَّد استلامه فعلياً من داخل التطبيق</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:12px;">
+      <label><span data-i18n="head_label">✅ توقيع رئيس القسم / المسؤول</span><span class="optional-tag" data-i18n="optional_tag">(اختياري)</span></label>
+      <input id="headName" data-i18n-ph="head_ph" placeholder="اكتب اسم رئيس القسم" oninput="refreshSigns()">
+      <div class="sign-box" id="headSignBox" style="margin-top:8px;">
+        <div class="sign-preview" id="headSignPreview">—</div>
+        <div class="sign-hint" data-i18n="head_hint">يُستخدم عند التصعيد أو الحالات التي تتطلب اعتماد رئيس القسم</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-save" onclick="saveReport()" data-i18n="btn_save">💾 حفظ وطباعة التقرير</button>
+  </div>
+  <div class="actions" style="margin-top:8px;">
+    <button class="btn-ghost" onclick="shareWhatsApp()" data-i18n="btn_whatsapp">📤 مشاركة واتساب</button>
+    <button class="btn-ghost" onclick="clearForm()" data-i18n="btn_clear">🗑️ تفريغ</button>
+  </div>
+  <div class="actions" style="margin-top:8px;" id="installRow">
+    <button class="btn-ghost" id="installBtn" onclick="installApp()" style="display:none;" data-i18n="btn_install">📲 تثبيت على الشاشة الرئيسية</button>
+  </div>
+
+  <!-- History -->
+  <div class="card" style="margin-top:18px;">
+    <div class="card-title"><span class="n">📜</span><span data-i18n="hist_title">آخر التقارير المحفوظة</span></div>
+    <div class="retention-note" data-i18n="retention_note">تُحفظ التقارير على هذا الجهاز لمدة 12 شهراً ثم تُحذف تلقائياً</div>
+    <div id="historyList"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Print-only professional report -->
+<div id="printArea">
+  <div class="pr-letterhead">
+    <div>
+      <div class="pr-facility" id="pr-facility">Laboratory</div>
+      <div class="pr-facility-sub" id="pr-facility-sub">Shift Handover Documentation</div>
+    </div>
+    <div class="pr-doc-meta">
+      <div id="pr-ref">Ref: —</div>
+      <div id="pr-generated">Generated: —</div>
+    </div>
+  </div>
+
+  <div class="pr-title-band">
+    <h2 id="pr-title">Shift Handover Report</h2>
+    <div class="pr-sub" id="pr-subtitle">Laboratory Section</div>
+  </div>
+
+  <div class="pr-info-grid">
+    <div class="pr-info-cell"><span class="k" id="pr-k-section">Section</span><span class="v" id="pr-section"></span></div>
+    <div class="pr-info-cell"><span class="k" id="pr-k-shift">Shift</span><span class="v" id="pr-shift"></span></div>
+    <div class="pr-info-cell"><span class="k" id="pr-k-from">Handed over by</span><span class="v" id="pr-from"></span></div>
+    <div class="pr-info-cell"><span class="k" id="pr-k-to">Received by</span><span class="v" id="pr-to"></span></div>
+    <div class="pr-info-cell" style="grid-column:1/3;"><span class="k" id="pr-k-date">Date / Time</span><span class="v" id="pr-date"></span></div>
+  </div>
+
+  <div class="pr-section-label" id="pr-status-title">Shift Status</div>
+  <div class="pr-status-box" id="pr-status"></div>
+
+  <div class="pr-section-label" id="pr-sign-title">Signatures — Electronic Record</div>
+  <div class="pr-sign-grid">
+    <div class="pr-sign-cell">
+      <div class="pr-sign-line" id="pr-sig-from-name"></div>
+      <div class="role" id="pr-role-from">Handed over by</div>
+      <div class="name" id="pr-name-from"></div>
+    </div>
+    <div class="pr-sign-cell">
+      <div class="pr-sign-line" id="pr-sig-to-name"></div>
+      <div class="role" id="pr-role-to">Received by</div>
+      <div class="name" id="pr-name-to"></div>
+      <div class="pr-confirm-note" id="pr-confirm-note"></div>
+    </div>
+    <div class="pr-sign-cell" id="pr-head-cell">
+      <div class="pr-sign-line" id="pr-sig-head-name"></div>
+      <div class="role" id="pr-role-head">Section Head</div>
+      <div class="name" id="pr-name-head"></div>
+    </div>
+  </div>
+
+  <div class="pr-footer">
+    <div id="pr-footer-note">Generated electronically — typed name constitutes a valid electronic signature.</div>
+    <div class="confidential" id="pr-confidential">CONFIDENTIAL</div>
+  </div>
+</div>
+
+<script>
+const STORE_KEY = 'handover_reports_general_v2';
+const FACILITY_KEY = 'handover_facility_name';
+const MYNAME_KEY = 'handover_my_name';
+const REF_SEQ_KEY = 'handover_ref_seq';
+const RETENTION_MS = 365 * 24 * 60 * 60 * 1000; // 12 months
+const LANG_KEY = 'handover_lang';
+
+// ---- Firebase init ----
+const firebaseConfig = {
+  apiKey: "AIzaSyD2-2EpFQya97M58loHNqjQC0JDV9kV_as",
+  authDomain: "lab-handover.firebaseapp.com",
+  projectId: "lab-handover",
+  storageBucket: "lab-handover.firebasestorage.app",
+  messagingSenderId: "930299076995",
+  appId: "1:930299076995:web:0147dc39e2cc2c8b4516b6"
+};
+let db = null;
+try{
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore();
+}catch(e){ console.error('Firebase init failed', e); }
+
+const SECTIONS = [
+  {key:'hematology', ar:'أمراض الدم', en:'Hematology'},
+  {key:'chemistry', ar:'الكيمياء الحيوية', en:'Biochemistry'},
+  {key:'microbiology', ar:'الأحياء الدقيقة', en:'Microbiology'},
+  {key:'bloodbank', ar:'بنك الدم / نقل الدم', en:'Blood Bank / Transfusion'},
+  {key:'coagulation', ar:'تخثر الدم', en:'Coagulation'},
+  {key:'serology', ar:'المصليات / المناعة', en:'Serology / Immunology'},
+  {key:'molecular', ar:'الأحياء الجزيئية / PCR', en:'Molecular / PCR'},
+  {key:'histopathology', ar:'الباثولوجي / الخلوي', en:'Histopathology / Cytology'},
+  {key:'other', ar:'أخرى', en:'Other'}
+];
+
+const I18N = {
+  ar: {
+    app_title:'تسليم واستلام الشفت',
+    app_subtitle:'تقرير تسليم واستلام مناوبة المختبر',
+    facility_ph:'اسم المختبر / المنشأة (يظهر في رأس التقرير المطبوع)',
+    facility_hint:'يُكتب مرة واحدة ويظهر تلقائياً كترويسة في كل تقرير مطبوع',
+    myname_title:'اسمك في هذا الجهاز',
+    myname_ph:'اكتب اسمك',
+    myname_hint:'يُستخدم لإشعارك عند وصول تقرير موجّه لك وتأكيد الاستلام',
+    btn_enable_notif:'🔔 تفعيل إشعارات المتصفح',
+    notif_enabled:'✅ الإشعارات مفعّلة',
+    notif_denied:'⚠️ الإشعارات مرفوضة من إعدادات المتصفح',
+    pending_title:'بانتظار تأكيدك',
+    confirm_receipt_btn:'✅ تأكيد الاستلام',
+    confirm_sig_label:'توقيعك (اكتب اسمك للتأكيد)',
+    confirm_sig_ph:'اكتب اسمك هنا',
+    confirm_success_toast:'✅ تم تأكيد الاستلام',
+    err_confirm_sig:'❌ اكتب اسمك لتأكيد الاستلام',
+    err_myname_missing:'❌ اكتب اسمك أولاً في الأعلى',
+    sent_status_pending:'⏳ بانتظار تأكيد المستلم',
+    sent_status_confirmed:'✅ تم التأكيد',
+    notif_new_title:'📥 تقرير مناوبة جديد',
+    sec1_title:'بيانات الشفت',
+    section_label:'🧬 قسم المختبر',
+    section_other_label:'اسم القسم',
+    section_other_ph:'اكتب اسم القسم',
+    shift_label:'نوع الشفت',
+    shift_a:'☀️ صباحي', shift_b:'🌇 مسائي', shift_c:'🌙 ليلي',
+    from_label:'👤 المُسلِّم (Handing over)',
+    to_label:'👤 المُستلِم (Receiving)',
+    name_ph:'اكتب الاسم',
+    sec2_title:'حالة الشفت (يكتبها المُسلِّم)',
+    quick_ok:'✅ الوضع طبيعي', quick_warn:'⚠️ يوجد ملاحظة',
+    status_ph:'اكتب هنا حالة الشفت: القيم الحرجة، الأجهزة، العينات المعلقة...',
+    status_ok_text:'كل شيء طبيعي، لا توجد ملاحظات. ',
+    status_warn_text:'يوجد ملاحظة يجب متابعتها: ',
+    privacy_note:'⚠️ لا تكتب اسم مريض أو رقم ملف — معلومات تشغيلية فقط',
+    sec3_title:'التوقيع الإلكتروني',
+    sign_from_label:'توقيع المُسلِّم',
+    sign_to_label:'توقيع المُستلِم',
+    sign_hint:'كتابة الاسم أعلاه تُعتبر توقيعاً إلكترونياً',
+    sign_hint_to:'يؤكَّد استلامه فعلياً من داخل التطبيق',
+    head_label:'✅ توقيع رئيس القسم / المسؤول',
+    optional_tag:'(اختياري)',
+    head_ph:'اكتب اسم رئيس القسم',
+    head_hint:'يُستخدم عند التصعيد أو الحالات التي تتطلب اعتماد رئيس القسم',
+    btn_save:'💾 حفظ وطباعة التقرير',
+    btn_whatsapp:'📤 مشاركة واتساب',
+    btn_clear:'🗑️ تفريغ',
+    btn_install:'📲 تثبيت على الشاشة الرئيسية',
+    hist_title:'آخر التقارير المحفوظة',
+    retention_note:'تُحفظ التقارير على هذا الجهاز لمدة 12 شهراً ثم تُحذف تلقائياً',
+    empty_hist:'لا توجد تقارير محفوظة بعد',
+    toast_saved:'✅ تم الحفظ',
+    toast_cleared:'تم التفريغ',
+    toast_installed:'✅ تم تثبيت التطبيق',
+    toast_loaded:'تم تحميل التقرير للعرض',
+    err_names:'❌ أدخل اسم المُسلِّم والمُستلِم',
+    err_same:'❌ المُسلِّم والمُستلِم لا يمكن أن يكونا نفس الشخص',
+    err_status:'❌ اكتب حالة الشفت',
+    err_section_other:'❌ اكتب اسم القسم',
+    pr_facility_sub:'وثيقة تسليم واستلام مناوبة',
+    pr_title:'تقرير تسليم واستلام الشفت',
+    pr_subtitle:'قسم المختبر',
+    pr_k_section:'القسم', pr_k_shift:'الشفت', pr_k_from:'المُسلِّم', pr_k_to:'المُستلِم', pr_k_date:'التاريخ / الوقت',
+    pr_status_title:'حالة الشفت',
+    pr_sign_title:'التوقيعات — سجل إلكتروني',
+    pr_role_from:'المُسلِّم', pr_role_to:'المُستلِم', pr_role_head:'رئيس القسم',
+    pr_footer_note:'تم إنشاء هذا التقرير إلكترونياً — كتابة الاسم تُعتبر توقيعاً إلكترونياً معتمداً.',
+    pr_confidential:'سرّي',
+    pr_ref:'الرقم المرجعي: ', pr_generated:'وقت الإنشاء: ',
+    pr_confirmed_on:'تم تأكيد الاستلام إلكترونياً بتاريخ ',
+    wa_title:'تقرير تسليم/استلام الشفت'
+  },
+  en: {
+    app_title:'Shift Handover',
+    app_subtitle:'Laboratory Shift Handover Report',
+    facility_ph:'Laboratory / Facility name (appears on the printed report header)',
+    facility_hint:'Enter once — it will automatically appear as the letterhead on every printed report',
+    myname_title:'Your name on this device',
+    myname_ph:'Enter your name',
+    myname_hint:'Used to notify you when a report is addressed to you and to confirm receipt',
+    btn_enable_notif:'🔔 Enable browser notifications',
+    notif_enabled:'✅ Notifications enabled',
+    notif_denied:'⚠️ Notifications blocked in browser settings',
+    pending_title:'Awaiting Your Confirmation',
+    confirm_receipt_btn:'✅ Confirm Receipt',
+    confirm_sig_label:'Your signature (type your name to confirm)',
+    confirm_sig_ph:'Type your name here',
+    confirm_success_toast:'✅ Receipt confirmed',
+    err_confirm_sig:'❌ Type your name to confirm receipt',
+    err_myname_missing:'❌ Enter your name at the top first',
+    sent_status_pending:'⏳ Awaiting recipient confirmation',
+    sent_status_confirmed:'✅ Confirmed',
+    notif_new_title:'📥 New shift handover report',
+    sec1_title:'Shift Details',
+    section_label:'🧬 Lab Section',
+    section_other_label:'Section Name',
+    section_other_ph:'Enter section name',
+    shift_label:'Shift Type',
+    shift_a:'☀️ Morning', shift_b:'🌇 Evening', shift_c:'🌙 Night',
+    from_label:'👤 Handing Over',
+    to_label:'👤 Receiving',
+    name_ph:'Enter name',
+    sec2_title:'Shift Status (written by the handing-over staff)',
+    quick_ok:'✅ All Normal', quick_warn:'⚠️ Has a Note',
+    status_ph:'Write shift status here: critical values, instruments, pending samples...',
+    status_ok_text:'Everything normal, no remarks. ',
+    status_warn_text:'There is a note requiring follow-up: ',
+    privacy_note:'⚠️ Do not write patient names or MRNs here — operational information only',
+    sec3_title:'Electronic Signature',
+    sign_from_label:'Handing-over Signature',
+    sign_to_label:'Receiving Signature',
+    sign_hint:'Typing the name above is considered an electronic signature',
+    sign_hint_to:'Confirmed by the recipient in-app',
+    head_label:'✅ Section Head / Officer-in-charge Signature',
+    optional_tag:'(optional)',
+    head_ph:'Enter section head name',
+    head_hint:'Used for escalations or cases requiring section head approval',
+    btn_save:'💾 Save & Print Report',
+    btn_whatsapp:'📤 Share via WhatsApp',
+    btn_clear:'🗑️ Clear Form',
+    btn_install:'📲 Install to Home Screen',
+    hist_title:'Recent Saved Reports',
+    retention_note:'Reports are kept on this device for 12 months, then auto-deleted',
+    empty_hist:'No saved reports yet',
+    toast_saved:'✅ Saved',
+    toast_cleared:'Cleared',
+    toast_installed:'✅ App installed',
+    toast_loaded:'Report loaded for review',
+    err_names:'❌ Enter the handing-over and receiving names',
+    err_same:'❌ The handing-over and receiving person cannot be the same',
+    err_status:'❌ Write the shift status',
+    err_section_other:'❌ Enter the section name',
+    pr_facility_sub:'Shift Handover Documentation',
+    pr_title:'Shift Handover Report',
+    pr_subtitle:'Laboratory Section',
+    pr_k_section:'Section', pr_k_shift:'Shift', pr_k_from:'Handed over by', pr_k_to:'Received by', pr_k_date:'Date / Time',
+    pr_status_title:'Shift Status',
+    pr_sign_title:'Signatures — Electronic Record',
+    pr_role_from:'Handed over by', pr_role_to:'Received by', pr_role_head:'Section Head',
+    pr_footer_note:'This report was generated electronically — a typed name constitutes a valid electronic signature.',
+    pr_confidential:'CONFIDENTIAL',
+    pr_ref:'Ref No: ', pr_generated:'Generated: ',
+    pr_confirmed_on:'Receipt confirmed electronically on ',
+    wa_title:'Shift Handover Report'
+  }
+};
+
+let currentLang = localStorage.getItem(LANG_KEY) || 'ar';
+let sentStatusMap = {}; // ref -> {confirmed, confirmedAt, confirmSignature}
+let pendingItems = []; // firestore docs awaiting my confirmation
+let activeConfirmId = null;
+let lastSeenPendingIds = new Set(JSON.parse(localStorage.getItem('handover_seen_pending')||'[]'));
+
+function t(key){ return (I18N[currentLang] && I18N[currentLang][key]) || key; }
+
+function populateSections(){
+  const sel = document.getElementById('sectionSelect');
+  const prev = sel.value;
+  sel.innerHTML = SECTIONS.map(s => `<option value="${s.key}">${currentLang==='ar'?s.ar:s.en}</option>`).join('');
+  if(prev) sel.value = prev;
+}
+
+function onSectionChange(){
+  const val = document.getElementById('sectionSelect').value;
+  document.getElementById('sectionOtherWrap').style.display = (val === 'other') ? 'block' : 'none';
+}
+
+function saveFacility(){ localStorage.setItem(FACILITY_KEY, document.getElementById('facilityName').value.trim()); }
+function loadFacility(){ document.getElementById('facilityName').value = localStorage.getItem(FACILITY_KEY) || ''; }
+
+function saveMyName(){
+  localStorage.setItem(MYNAME_KEY, document.getElementById('myName').value.trim());
+  subscribeFirestore();
+}
+function loadMyName(){ document.getElementById('myName').value = localStorage.getItem(MYNAME_KEY) || ''; }
+function getMyName(){ return (localStorage.getItem(MYNAME_KEY) || '').trim(); }
+
+function enableNotifications(){
+  if(!('Notification' in window)){ showToast(t('notif_denied')); return; }
+  Notification.requestPermission().then(p => {
+    if(p === 'granted'){ showToast(t('notif_enabled')); }
+    else { showToast(t('notif_denied')); }
+  });
+}
+
+function applyLang(){
+  const html = document.getElementById('htmlRoot');
+  html.lang = currentLang;
+  html.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+  document.getElementById('pageTitle').textContent = t('app_title');
+  document.getElementById('langBtn').textContent = currentLang === 'ar' ? 'EN' : 'AR';
+
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph'))); });
+
+  populateSections();
+  localStorage.setItem(LANG_KEY, currentLang);
+  renderHistory();
+  renderPending();
+}
+
+function toggleLang(){ currentLang = currentLang === 'ar' ? 'en' : 'ar'; applyLang(); }
+
+function pickShift(el){
+  document.querySelectorAll('.shift-opt').forEach(o=>o.classList.remove('on'));
+  el.classList.add('on');
+}
+function getShift(){
+  const el = document.querySelector('.shift-opt.on');
+  return el ? el.dataset.shift : 'A';
+}
+function shiftLabel(s){
+  const map = {A:'shift_a', B:'shift_b', C:'shift_c'};
+  return t(map[s] || 'shift_a');
+}
+function sectionLabel(key, otherText){
+  if(key === 'other') return otherText || (currentLang==='ar'?'أخرى':'Other');
+  const s = SECTIONS.find(x=>x.key===key);
+  return s ? (currentLang==='ar'?s.ar:s.en) : key;
+}
+
+function quickStatus(kind){
+  const ta = document.getElementById('statusText');
+  const okAr = I18N.ar.status_ok_text, warnAr = I18N.ar.status_warn_text;
+  const okEn = I18N.en.status_ok_text, warnEn = I18N.en.status_warn_text;
+  ta.value = ta.value.replace(okAr,'').replace(warnAr,'').replace(okEn,'').replace(warnEn,'');
+  const prefix = kind === 'ok' ? t('status_ok_text') : t('status_warn_text');
+  ta.value = prefix + ta.value;
+  ta.focus();
+}
+
+function refreshSigns(){
+  const from = document.getElementById('fromName').value.trim();
+  const to = document.getElementById('toName').value.trim();
+  const head = document.getElementById('headName').value.trim();
+  document.getElementById('fromSignPreview').textContent = from || '—';
+  document.getElementById('toSignPreview').textContent = to || '—';
+  document.getElementById('headSignPreview').textContent = head || '—';
+  document.getElementById('fromSignBox').classList.toggle('filled', !!from);
+  document.getElementById('toSignBox').classList.toggle('filled', !!to);
+  document.getElementById('headSignBox').classList.toggle('filled', !!head);
+}
+
+function showToast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 2400);
+}
+
+function nowStr(){
+  const d = new Date();
+  const locale = currentLang === 'ar' ? 'ar-SA' : 'en-GB';
+  return d.toLocaleDateString(locale) + ' — ' + d.toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'});
+}
+
+function nextRef(){
+  const d = new Date();
+  const ymd = d.getFullYear().toString() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+  let seq = parseInt(localStorage.getItem(REF_SEQ_KEY) || '0', 10) + 1;
+  localStorage.setItem(REF_SEQ_KEY, String(seq));
+  return 'LB-' + ymd + '-' + String(seq).padStart(4,'0');
+}
+
+function collect(){
+  const sectionKey = document.getElementById('sectionSelect').value;
+  const sectionOther = document.getElementById('sectionOther').value.trim();
+  return {
+    date: nowStr(),
+    ts: Date.now(),
+    shift: getShift(),
+    sectionKey: sectionKey,
+    sectionOther: sectionOther,
+    from: document.getElementById('fromName').value.trim(),
+    to: document.getElementById('toName').value.trim(),
+    head: document.getElementById('headName').value.trim(),
+    status: document.getElementById('statusText').value.trim(),
+    facility: document.getElementById('facilityName').value.trim()
+  };
+}
+
+function validate(d){
+  if(!d.from || !d.to){ showToast(t('err_names')); return false; }
+  if(d.from === d.to){ showToast(t('err_same')); return false; }
+  if(!d.status){ showToast(t('err_status')); return false; }
+  if(d.sectionKey === 'other' && !d.sectionOther){ showToast(t('err_section_other')); return false; }
+  return true;
+}
+
+function pruneOldReports(list){
+  const cutoff = Date.now() - RETENTION_MS;
+  return list.filter(d => d.ts >= cutoff);
+}
+
+function fillPrintArea(d, ref, confirmedInfo){
+  document.getElementById('pr-facility').textContent = d.facility || (currentLang==='ar'?'المختبر':'Laboratory');
+  document.getElementById('pr-facility-sub').textContent = t('pr_facility_sub');
+  document.getElementById('pr-ref').textContent = t('pr_ref') + ref;
+  document.getElementById('pr-generated').textContent = t('pr_generated') + d.date;
+
+  document.getElementById('pr-title').textContent = t('pr_title');
+  document.getElementById('pr-subtitle').textContent = t('pr_subtitle');
+
+  document.getElementById('pr-k-section').textContent = t('pr_k_section');
+  document.getElementById('pr-k-shift').textContent = t('pr_k_shift');
+  document.getElementById('pr-k-from').textContent = t('pr_k_from');
+  document.getElementById('pr-k-to').textContent = t('pr_k_to');
+  document.getElementById('pr-k-date').textContent = t('pr_k_date');
+
+  document.getElementById('pr-section').textContent = sectionLabel(d.sectionKey, d.sectionOther);
+  document.getElementById('pr-shift').textContent = shiftLabel(d.shift);
+  document.getElementById('pr-from').textContent = d.from;
+  document.getElementById('pr-to').textContent = d.to;
+  document.getElementById('pr-date').textContent = d.date;
+
+  document.getElementById('pr-status-title').textContent = t('pr_status_title');
+  document.getElementById('pr-status').textContent = d.status;
+
+  document.getElementById('pr-sign-title').textContent = t('pr_sign_title');
+  document.getElementById('pr-sig-from-name').textContent = d.from;
+  document.getElementById('pr-role-from').textContent = t('pr_role_from');
+  document.getElementById('pr-name-from').textContent = d.from;
+
+  document.getElementById('pr-sig-to-name').textContent = d.to;
+  document.getElementById('pr-role-to').textContent = t('pr_role_to');
+  document.getElementById('pr-name-to').textContent = d.to;
+  document.getElementById('pr-confirm-note').textContent = confirmedInfo ? (t('pr_confirmed_on') + confirmedInfo) : '';
+
+  const headCell = document.getElementById('pr-head-cell');
+  if(d.head){
+    document.getElementById('pr-sig-head-name').textContent = d.head;
+    document.getElementById('pr-role-head').textContent = t('pr_role_head');
+    document.getElementById('pr-name-head').textContent = d.head;
+  } else {
+    document.getElementById('pr-sig-head-name').textContent = '';
+    document.getElementById('pr-role-head').textContent = t('pr_role_head');
+    document.getElementById('pr-name-head').textContent = '—';
+  }
+
+  document.getElementById('pr-footer-note').textContent = t('pr_footer_note');
+  document.getElementById('pr-confidential').textContent = t('pr_confidential');
+}
+
+function saveReport(){
+  const d = collect();
+  if(!validate(d)) return;
+
+  let list = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+  list = pruneOldReports(list);
+  const ref = nextRef();
+  d.ref = ref;
+  list.unshift(d);
+  localStorage.setItem(STORE_KEY, JSON.stringify(list.slice(0,300)));
+  renderHistory();
+
+  // Push to cloud for cross-device confirmation
+  if(db){
+    db.collection('handoverReports').add({
+      ref: d.ref, facility: d.facility, sectionKey: d.sectionKey, sectionOther: d.sectionOther,
+      shift: d.shift, from: d.from, to: d.to, head: d.head, status: d.status,
+      date: d.date, ts: d.ts, confirmed:false, confirmedAt:null, confirmSignature:null
+    }).catch(e => { console.error(e); showToast('⚠️ ' + e.message); });
+  }
+
+  fillPrintArea(d, ref, null);
+  showToast(t('toast_saved'));
+  setTimeout(()=>window.print(), 350);
+}
+
+function shareWhatsApp(){
+  const d = collect();
+  if(!validate(d)) return;
+  const sec = sectionLabel(d.sectionKey, d.sectionOther);
+  let text =
+`*${t('wa_title')}*
+🏥 ${d.facility || ''}
+🧬 ${sec}
+📅 ${d.date}
+🕒 ${t('pr_k_shift')}: ${shiftLabel(d.shift)}
+${t('from_label')}: ${d.from}
+${t('to_label')}: ${d.to}
+
+📝 ${t('sec2_title')}:
+${d.status}
+
+✍️ ${t('pr_role_from')}: ${d.from}
+✍️ ${t('pr_role_to')}: ${d.to}`;
+  if(d.head){ text += `\n✍️ ${t('pr_role_head')}: ${d.head}`; }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+function clearForm(){
+  document.getElementById('fromName').value='';
+  document.getElementById('toName').value='';
+  document.getElementById('headName').value='';
+  document.getElementById('statusText').value='';
+  document.getElementById('sectionOther').value='';
+  refreshSigns();
+  showToast(t('toast_cleared'));
+}
+
+function renderHistory(){
+  let list = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+  const pruned = pruneOldReports(list);
+  if(pruned.length !== list.length){ localStorage.setItem(STORE_KEY, JSON.stringify(pruned)); }
+  list = pruned;
+  const wrap = document.getElementById('historyList');
+  if(!list.length){
+    wrap.innerHTML = '<div class="empty">' + t('empty_hist') + '</div>';
+    return;
+  }
+  wrap.innerHTML = list.slice(0,10).map(d => {
+    const cloud = sentStatusMap[d.ref];
+    let badge = '';
+    if(cloud){
+      badge = cloud.confirmed
+        ? '<span class="badge confirmed">'+t('sent_status_confirmed')+'</span>'
+        : '<span class="badge pending">'+t('sent_status_pending')+'</span>';
+    }
+    return `
+    <div class="hist-item" onclick='loadReport(${d.ts})'>
+      <div class="top"><span>${shiftLabel(d.shift)} · ${sectionLabel(d.sectionKey, d.sectionOther)}</span><span>${d.date}</span></div>
+      <div class="mid">${d.from} ⇄ ${d.to}${d.head ? ' · ' + d.head : ''}${badge}</div>
+      <div class="bottom">${(d.status||'').slice(0,60)}${(d.status||'').length>60?'…':''}</div>
+    </div>`;
+  }).join('');
+}
+
+function loadReport(ts){
+  const list = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+  const d = list.find(x=>x.ts===ts);
+  if(!d) return;
+  document.querySelectorAll('.shift-opt').forEach(o=>o.classList.toggle('on', o.dataset.shift===d.shift));
+  document.getElementById('sectionSelect').value = d.sectionKey || 'hematology';
+  onSectionChange();
+  document.getElementById('sectionOther').value = d.sectionOther || '';
+  document.getElementById('fromName').value = d.from;
+  document.getElementById('toName').value = d.to;
+  document.getElementById('headName').value = d.head || '';
+  document.getElementById('statusText').value = d.status;
+  refreshSigns();
+  showToast(t('toast_loaded'));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ================= Firestore: pending confirmations + sent status =================
+let unsubPending = null, unsubSent = null;
+
+function subscribeFirestore(){
+  if(!db) return;
+  const myName = getMyName();
+
+  if(unsubPending){ unsubPending(); unsubPending = null; }
+  if(myName){
+    unsubPending = db.collection('handoverReports')
+      .where('to','==', myName)
+      .where('confirmed','==', false)
+      .onSnapshot(snap => {
+        const items = [];
+        snap.forEach(doc => items.push({id: doc.id, ...doc.data()}));
+        pendingItems = items.sort((a,b)=>b.ts-a.ts);
+        checkForNewPending(pendingItems);
+        renderPending();
+      }, err => console.error('pending listener', err));
+  } else {
+    pendingItems = [];
+    renderPending();
+  }
+
+  if(unsubSent){ unsubSent(); unsubSent = null; }
+  if(myName){
+    unsubSent = db.collection('handoverReports')
+      .where('from','==', myName)
+      .onSnapshot(snap => {
+        const map = {};
+        snap.forEach(doc => {
+          const v = doc.data();
+          map[v.ref] = {confirmed: !!v.confirmed, confirmedAt: v.confirmedAt, confirmSignature: v.confirmSignature};
+        });
+        sentStatusMap = map;
+        renderHistory();
+      }, err => console.error('sent listener', err));
+  }
+}
+
+function checkForNewPending(items){
+  const ids = items.map(i=>i.id);
+  const newOnes = items.filter(i => !lastSeenPendingIds.has(i.id));
+  if(newOnes.length && 'Notification' in window && Notification.permission === 'granted'){
+    newOnes.forEach(item => {
+      try{
+        new Notification(t('notif_new_title'), {
+          body: (item.from||'') + ' — ' + (item.ref||''),
+          icon: 'icon-192.png'
+        });
+      }catch(e){}
+    });
+  }
+  lastSeenPendingIds = new Set(ids);
+  localStorage.setItem('handover_seen_pending', JSON.stringify(ids));
+}
+
+function renderPending(){
+  const card = document.getElementById('pendingCard');
+  const wrap = document.getElementById('pendingList');
+  if(!pendingItems.length){
+    card.style.display = 'none';
+    document.getElementById('confirmPanel').innerHTML = '';
+    activeConfirmId = null;
+    return;
+  }
+  card.style.display = 'block';
+  wrap.innerHTML = pendingItems.map(it => `
+    <div class="pending-item" onclick="openConfirm('${it.id}')">
+      <div class="top"><span>${it.ref||''}</span><span>${it.date||''}</span></div>
+      <div class="mid">${sectionLabel(it.sectionKey, it.sectionOther)} · ${shiftLabel(it.shift)} — ${it.from||''}</div>
+      <div class="bottom">${(it.status||'').slice(0,70)}${(it.status||'').length>70?'…':''}</div>
+    </div>
+  `).join('');
+
+  if(activeConfirmId && pendingItems.find(i=>i.id===activeConfirmId)){
+    openConfirm(activeConfirmId);
+  }
+}
+
+function openConfirm(id){
+  activeConfirmId = id;
+  const item = pendingItems.find(i=>i.id===id);
+  const panel = document.getElementById('confirmPanel');
+  if(!item){ panel.innerHTML=''; return; }
+  panel.innerHTML = `
+    <div class="confirm-panel">
+      <div class="row"><b>${t('pr_k_from')}:</b> ${item.from||''}</div>
+      <div class="row"><b>${t('pr_k_section')}:</b> ${sectionLabel(item.sectionKey, item.sectionOther)} · ${shiftLabel(item.shift)}</div>
+      <div class="row"><b>${t('pr_k_date')}:</b> ${item.date||''}</div>
+      <div class="statusbox">${item.status||''}</div>
+      <label>${t('confirm_sig_label')}</label>
+      <input id="confirmSigInput" placeholder="${t('confirm_sig_ph')}" value="${getMyName()}">
+      <div class="actions" style="margin-top:10px;">
+        <button class="btn-amber" onclick="confirmReceipt('${id}')">${t('confirm_receipt_btn')}</button>
+      </div>
+    </div>
+  `;
+}
+
+function confirmReceipt(id){
+  const sig = document.getElementById('confirmSigInput').value.trim();
+  if(!sig){ showToast(t('err_confirm_sig')); return; }
+  if(!db) return;
+  db.collection('handoverReports').doc(id).update({
+    confirmed: true,
+    confirmedAt: nowStr(),
+    confirmSignature: sig
+  }).then(()=>{
+    showToast(t('confirm_success_toast'));
+    activeConfirmId = null;
+  }).catch(e => { console.error(e); showToast('⚠️ ' + e.message); });
+}
+
+// ---- init ----
+loadFacility();
+loadMyName();
+applyLang();
+renderHistory();
+refreshSigns();
+subscribeFirestore();
+
+// PWA install support
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstall = e;
+  document.getElementById('installBtn').style.display = 'block';
+});
+function installApp(){
+  if(!deferredInstall) return;
+  deferredInstall.prompt();
+  deferredInstall.userChoice.finally(() => {
+    deferredInstall = null;
+    document.getElementById('installBtn').style.display = 'none';
+  });
+}
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBtn').style.display = 'none';
+  showToast(t('toast_installed'));
+});
+</script>
+</body>
+</html>

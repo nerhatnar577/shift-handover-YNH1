@@ -1,0 +1,17 @@
+{
+  "name": "تسليم واستلام الشفت — المختبر",
+  "short_name": "تسليم الشفت",
+  "description": "تطبيق تسليم واستلام الشفت لأقسام المختبر",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f4ee",
+  "theme_color": "#0e5a52",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
